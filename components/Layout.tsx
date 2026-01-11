@@ -12,7 +12,9 @@ import {
   PlusCircle,
   Search,
   Users,
-  FlaskConical
+  FlaskConical,
+  Menu,
+  X
 } from 'lucide-react';
 import { UserRole, User } from '../types';
 
@@ -26,6 +28,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, user, onLogout }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const [testMode, setTestMode] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const isBusiness = user.role === UserRole.BUSINESS;
 
@@ -42,20 +45,46 @@ export const Layout: React.FC<LayoutProps> = ({ children, user, onLogout }) => {
     { name: 'Settings', path: '/settings', icon: <Settings size={20} /> },
   ];
 
+  const handleNavClick = () => {
+    setIsMobileMenuOpen(false);
+  };
+
   return (
     <div className="min-h-screen bg-gray-50 flex">
+      {/* Mobile Overlay */}
+      {isMobileMenuOpen && (
+        <div 
+          className="fixed inset-0 bg-black/50 z-40 md:hidden"
+          onClick={() => setIsMobileMenuOpen(false)}
+        />
+      )}
+
       {/* Sidebar */}
-      <aside className="w-64 bg-white border-r border-gray-200 fixed inset-y-0 z-20 hidden md:flex flex-col">
-        <div className="h-16 flex items-center px-6 border-b border-gray-100">
+      <aside className={`
+        w-64 bg-white border-r border-gray-200 fixed inset-y-0 z-50 flex flex-col
+        transition-transform duration-300 ease-in-out
+        md:translate-x-0 md:z-20
+        ${isMobileMenuOpen ? 'translate-x-0 shadow-xl' : '-translate-x-full'}
+      `}>
+        <div className="h-16 flex items-center justify-between px-6 border-b border-gray-100">
           <div className="flex items-center gap-2 text-blue-600">
             <Package size={28} strokeWidth={2.5} />
             <span className="text-xl font-bold tracking-tight">LogiSaaS</span>
           </div>
+          <button 
+            onClick={() => setIsMobileMenuOpen(false)}
+            className="md:hidden text-gray-500 hover:text-gray-700"
+          >
+            <X size={24} />
+          </button>
         </div>
 
         <div className="p-4">
           <button 
-            onClick={() => navigate('/book/quick')}
+            onClick={() => {
+              navigate('/book/quick');
+              setIsMobileMenuOpen(false);
+            }}
             className="w-full bg-blue-600 text-white rounded-lg py-2.5 px-4 flex items-center justify-center gap-2 font-medium hover:bg-blue-700 transition-colors shadow-sm mb-6"
           >
             <PlusCircle size={18} />
@@ -92,6 +121,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, user, onLogout }) => {
               <NavLink
                 key={item.path}
                 to={item.path}
+                onClick={handleNavClick}
                 className={({ isActive }) => `
                   flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors
                   ${isActive 
@@ -139,13 +169,20 @@ export const Layout: React.FC<LayoutProps> = ({ children, user, onLogout }) => {
         )}
         <header className="h-16 bg-white border-b border-gray-200 sticky top-0 z-10 px-4 sm:px-8 flex items-center justify-between">
           <div className="flex items-center gap-3">
+             <button 
+               onClick={() => setIsMobileMenuOpen(true)}
+               className="md:hidden p-2 -ml-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+               aria-label="Open menu"
+             >
+               <Menu size={24} />
+             </button>
              <h1 className="text-xl font-semibold text-gray-800 capitalize">
                {location.pathname === '/' ? 'Dashboard' : location.pathname.split('/')[1].replace('-', ' ')}
              </h1>
-             {testMode && <span className="bg-orange-100 text-orange-700 text-xs px-2 py-0.5 rounded font-bold border border-orange-200">TEST DATA</span>}
+             {testMode && <span className="hidden sm:inline-block bg-orange-100 text-orange-700 text-xs px-2 py-0.5 rounded font-bold border border-orange-200">TEST DATA</span>}
           </div>
           <div className="flex items-center gap-4">
-             {/* Mobile menu button could go here */}
+             {/* Additional header items if needed */}
           </div>
         </header>
 

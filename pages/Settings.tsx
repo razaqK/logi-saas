@@ -105,15 +105,18 @@ export const Settings: React.FC<SettingsProps> = ({ user, onUpgrade }) => {
 
        <h2 className="text-2xl font-bold text-gray-900">Settings</h2>
        
-       <div className="flex flex-col md:flex-row gap-6">
-         {/* Sidebar Navigation for Settings */}
-         <div className="w-full md:w-64 space-y-1">
+       <div className="flex flex-col lg:flex-row gap-6">
+         {/* Sidebar Navigation for Settings - Responsive Switch */}
+         {/* On Tablet (LG < 1024), this becomes a horizontal scrollable list. Updated padding for cleaner look. */}
+         <div className="w-full lg:w-64 flex flex-row lg:flex-col overflow-x-auto lg:overflow-visible gap-2 lg:gap-0 lg:space-y-1 pb-1 lg:pb-0 no-scrollbar">
             {tabs.map(tab => (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-colors ${
-                  activeTab === tab.id ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-600 hover:bg-white/50'
+                className={`flex items-center gap-3 px-4 py-2.5 lg:py-3 rounded-lg text-sm font-medium transition-all whitespace-nowrap lg:whitespace-normal flex-shrink-0 lg:flex-shrink border lg:border-transparent ${
+                  activeTab === tab.id 
+                    ? 'bg-white text-blue-600 shadow-sm border-gray-200 lg:bg-white lg:shadow-sm' 
+                    : 'text-gray-600 hover:bg-white/50 border-transparent'
                 }`}
               >
                 {tab.icon}
@@ -123,20 +126,20 @@ export const Settings: React.FC<SettingsProps> = ({ user, onUpgrade }) => {
          </div>
 
          {/* Content Area */}
-         <div className="flex-1">
+         <div className="flex-1 min-w-0">
             {activeTab === 'profile' && (
               <Card title="Personal Information">
                 <div className="space-y-4">
                   <div className="flex items-center gap-4 mb-6">
-                    <div className="h-16 w-16 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 text-2xl font-bold">
+                    <div className="h-16 w-16 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 text-2xl font-bold shrink-0">
                        {user.firstName[0]}
                     </div>
                     <div>
                       <h4 className="font-bold text-gray-900">{user.firstName} {user.lastName}</h4>
-                      <p className="text-gray-500">{user.email}</p>
+                      <p className="text-gray-500 break-all">{user.email}</p>
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <Input label="First Name" defaultValue={user.firstName} />
                     <Input label="Last Name" defaultValue={user.lastName} />
                     <Input label="Email" defaultValue={user.email} disabled />
@@ -172,9 +175,9 @@ export const Settings: React.FC<SettingsProps> = ({ user, onUpgrade }) => {
                  <div className="space-y-6">
                    {/* Production Key */}
                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
-                      <div className="flex justify-between items-center mb-2">
+                      <div className="flex flex-col sm:flex-row justify-between sm:items-center mb-2 gap-2">
                         <label className="text-sm font-medium text-gray-700">Production API Key</label>
-                        <div className="flex gap-2">
+                        <div className="flex gap-2 self-end sm:self-auto">
                           <button onClick={() => setShowKey(!showKey)} className="text-gray-500 hover:text-blue-600">
                              {showKey ? <EyeOff size={16} /> : <Eye size={16} />}
                           </button>
@@ -183,7 +186,7 @@ export const Settings: React.FC<SettingsProps> = ({ user, onUpgrade }) => {
                           </button>
                         </div>
                       </div>
-                      <div className="font-mono text-sm bg-white border border-gray-200 p-2 rounded text-gray-600">
+                      <div className="font-mono text-sm bg-white border border-gray-200 p-2 rounded text-gray-600 break-all">
                         {showKey ? apiKey : 'sk_live_************************'}
                       </div>
                       <p className="text-xs text-gray-500 mt-2">
@@ -193,12 +196,12 @@ export const Settings: React.FC<SettingsProps> = ({ user, onUpgrade }) => {
 
                    {/* Test Key */}
                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
-                      <div className="flex justify-between items-center mb-2">
+                      <div className="flex flex-col sm:flex-row justify-between sm:items-center mb-2 gap-2">
                         <div className="flex items-center gap-2">
                           <label className="text-sm font-medium text-gray-700">Test API Key</label>
                           <Badge variant="warning">Sandbox</Badge>
                         </div>
-                        <div className="flex gap-2">
+                        <div className="flex gap-2 self-end sm:self-auto">
                           <button onClick={() => setShowTestKey(!showTestKey)} className="text-gray-500 hover:text-blue-600">
                              {showTestKey ? <EyeOff size={16} /> : <Eye size={16} />}
                           </button>
@@ -207,7 +210,7 @@ export const Settings: React.FC<SettingsProps> = ({ user, onUpgrade }) => {
                           </button>
                         </div>
                       </div>
-                      <div className="font-mono text-sm bg-white border border-gray-200 p-2 rounded text-gray-600">
+                      <div className="font-mono text-sm bg-white border border-gray-200 p-2 rounded text-gray-600 break-all">
                         {showTestKey ? testApiKey : 'sk_test_************************'}
                       </div>
                       <p className="text-xs text-gray-500 mt-2">
@@ -248,9 +251,10 @@ export const Settings: React.FC<SettingsProps> = ({ user, onUpgrade }) => {
             {activeTab === 'billing' && (
               <div className="space-y-6">
                 <Card title="Available Plans">
-                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                   {/* Optimized grid for Tablet: 2 cols on SM/MD, 3 cols on XL */}
+                   <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
                       {plans.map((plan) => (
-                        <div key={plan.name} className={`relative p-6 rounded-xl border ${plan.current ? 'border-blue-500 ring-1 ring-blue-500 bg-blue-50/50' : 'border-gray-200 bg-white'}`}>
+                        <div key={plan.name} className={`relative p-6 rounded-xl border flex flex-col ${plan.current ? 'border-blue-500 ring-1 ring-blue-500 bg-blue-50/50' : 'border-gray-200 bg-white'}`}>
                            {plan.current && (
                              <div className="absolute top-0 right-0 -mt-2 -mr-2 px-2 py-1 bg-blue-600 text-white text-xs font-bold rounded-full">
                                Current
@@ -261,15 +265,15 @@ export const Settings: React.FC<SettingsProps> = ({ user, onUpgrade }) => {
                               <span className="text-3xl font-bold text-gray-900">{plan.price}</span>
                               <span className="text-gray-500 ml-1">{plan.period}</span>
                            </div>
-                           <ul className="space-y-2 mb-6">
+                           <ul className="space-y-2 mb-6 flex-1">
                              {plan.features.map(feat => (
                                <li key={feat} className="flex items-center text-sm text-gray-600">
-                                 <Check size={14} className="text-green-500 mr-2" /> {feat}
+                                 <Check size={14} className="text-green-500 mr-2 shrink-0" /> {feat}
                                </li>
                              ))}
                            </ul>
                            <Button 
-                             className="w-full" 
+                             className="w-full mt-auto" 
                              variant={plan.current ? "outline" : "primary"}
                              disabled={plan.current}
                              onClick={onUpgrade}

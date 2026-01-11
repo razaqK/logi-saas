@@ -12,7 +12,8 @@ import {
   Calendar, 
   CheckCircle2, 
   Clock, 
-  AlertCircle 
+  AlertCircle,
+  Copy
 } from 'lucide-react';
 
 export const TrackingDetails: React.FC = () => {
@@ -48,126 +49,180 @@ export const TrackingDetails: React.FC = () => {
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
-      <div className="flex items-center gap-4">
-        <Button variant="ghost" size="sm" onClick={() => navigate('/shipments')}>
-          <ArrowLeft size={16} className="mr-2" /> Back to List
-        </Button>
-        <h2 className="text-2xl font-bold text-gray-900">Tracking Details</h2>
+    <div className="max-w-5xl mx-auto space-y-6 px-4 sm:px-6 lg:px-8 py-8">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+            <Button variant="ghost" size="sm" onClick={() => navigate('/shipments')} className="-ml-2">
+            <ArrowLeft size={16} className="mr-2" /> Back
+            </Button>
+            <h2 className="text-2xl font-bold text-gray-900">Tracking Details</h2>
+        </div>
+        <div className="flex items-center gap-2 text-sm text-gray-500 bg-white p-2 rounded-lg border shadow-sm self-start sm:self-auto">
+            <span className="font-medium">Tracking ID:</span>
+            <span className="font-mono text-gray-900">{shipment.id}</span>
+            <button className="text-blue-600 hover:text-blue-800 ml-1 transition-colors" title="Copy Tracking ID">
+                <Copy size={14}/>
+            </button>
+        </div>
       </div>
 
       {/* Main Status Card */}
-      <Card className="border-t-4 border-t-blue-500">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
-          <div className="flex items-center gap-4">
-            <div className="p-3 bg-gray-50 rounded-full">
-              {getStatusIcon(shipment.status)}
+      <Card className="border-t-4 border-t-blue-500 overflow-hidden">
+        <div className="p-6 sm:p-8">
+            <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 mb-10">
+                <div className="flex items-start gap-4">
+                    <div className="p-3 bg-blue-50 rounded-full shrink-0">
+                    {getStatusIcon(shipment.status)}
+                    </div>
+                    <div>
+                    <h3 className="text-xl sm:text-2xl font-bold text-gray-900">{shipment.status}</h3>
+                    <p className="text-gray-500 mt-1">
+                        {shipment.status === ShipmentStatus.DELIVERED 
+                        ? `Delivered on ${shipment.history[0].date}` 
+                        : `Estimated Delivery: ${shipment.estimatedDelivery}`}
+                    </p>
+                    </div>
+                </div>
+                <div className="w-full lg:w-auto bg-gray-50 p-4 rounded-xl border border-gray-100">
+                    <div className="grid grid-cols-2 gap-8 sm:gap-12 text-sm">
+                        <div>
+                            <p className="text-gray-500 text-xs uppercase tracking-wider font-semibold">Carrier</p>
+                            <p className="font-medium text-gray-900 mt-1">{shipment.carrier}</p>
+                        </div>
+                         <div>
+                            <p className="text-gray-500 text-xs uppercase tracking-wider font-semibold">Service</p>
+                            <p className="font-medium text-gray-900 mt-1">{shipment.service}</p>
+                        </div>
+                    </div>
+                </div>
             </div>
-            <div>
-              <h3 className="text-xl font-bold text-gray-900">{shipment.status}</h3>
-              <p className="text-gray-500">
-                {shipment.status === ShipmentStatus.DELIVERED 
-                  ? `Delivered on ${shipment.history[0].date}` 
-                  : `Est. Delivery: ${shipment.estimatedDelivery}`}
-              </p>
-            </div>
-          </div>
-          <div className="text-right">
-            <div className="text-2xl font-mono font-bold text-gray-800">{shipment.id}</div>
-            <div className="text-sm text-gray-500">{shipment.carrier} - {shipment.service}</div>
-          </div>
-        </div>
 
-        {/* Progress Bar */}
-        <div className="relative mb-12 px-4">
-          <div className="h-2 bg-gray-100 rounded-full w-full absolute top-1/2 -translate-y-1/2 left-0 z-0"></div>
-          <div className="h-2 bg-blue-500 rounded-full w-2/3 absolute top-1/2 -translate-y-1/2 left-0 z-0"></div>
-          
-          <div className="relative z-10 flex justify-between">
-             {['Label Created', 'Picked Up', 'In Transit', 'Out for Delivery', 'Delivered'].map((step, idx) => {
-               const isCompleted = idx <= 2; // Mock completion
-               return (
-                 <div key={step} className="flex flex-col items-center gap-2">
-                   <div className={`w-4 h-4 rounded-full border-2 ${isCompleted ? 'bg-blue-500 border-blue-500' : 'bg-white border-gray-300'}`}></div>
-                   <span className={`text-xs font-medium ${isCompleted ? 'text-blue-600' : 'text-gray-400'}`}>{step}</span>
-                 </div>
-               );
-             })}
-          </div>
+            {/* Responsive Progress Bar */}
+            <div className="relative px-2 sm:px-4 pb-4">
+                {/* Desktop/Tablet View */}
+                <div className="hidden sm:block relative">
+                     <div className="h-1 bg-gray-200 w-full absolute top-3 left-0 -z-10 rounded-full"></div>
+                     <div className="h-1 bg-blue-600 w-2/3 absolute top-3 left-0 -z-10 rounded-full transition-all duration-1000"></div>
+                     
+                     <div className="flex justify-between w-full">
+                        {['Label Created', 'Picked Up', 'In Transit', 'Out for Delivery', 'Delivered'].map((step, idx) => {
+                            const isCompleted = idx <= 2;
+                            const isCurrent = idx === 2;
+                            return (
+                                <div key={step} className="flex flex-col items-center gap-3 w-24 text-center group cursor-default">
+                                    <div className={`w-7 h-7 rounded-full flex items-center justify-center border-2 bg-white transition-all duration-300
+                                        ${isCompleted ? 'border-blue-600 scale-110' : 'border-gray-300'}
+                                    `}>
+                                        {isCompleted && <div className="w-2.5 h-2.5 rounded-full bg-blue-600"></div>}
+                                    </div>
+                                    <span className={`text-xs font-medium transition-colors duration-300
+                                        ${isCurrent ? 'text-blue-700 font-bold' : isCompleted ? 'text-gray-900' : 'text-gray-400'}
+                                    `}>
+                                        {step}
+                                    </span>
+                                </div>
+                            );
+                        })}
+                     </div>
+                </div>
+
+                {/* Mobile Stepper View */}
+                <div className="sm:hidden space-y-6">
+                     <div className="flex items-center gap-3">
+                         <div className="w-3 h-3 rounded-full bg-blue-600 ring-4 ring-blue-100"></div>
+                         <div className="h-1 flex-1 bg-gray-100 rounded-full overflow-hidden">
+                             <div className="h-full bg-blue-600 w-2/3"></div>
+                         </div>
+                         <div className="w-2 h-2 rounded-full bg-gray-300"></div>
+                     </div>
+                     <div className="flex justify-between items-end">
+                         <div>
+                             <p className="text-xs text-gray-500 uppercase font-semibold tracking-wide">Current Status</p>
+                             <p className="text-lg font-bold text-blue-600 mt-1">In Transit</p>
+                         </div>
+                         <div className="text-right">
+                             <p className="text-xs text-gray-400 font-medium">Step 3 of 5</p>
+                         </div>
+                     </div>
+                </div>
+            </div>
         </div>
       </Card>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* Left: Travel History */}
-        <div className="md:col-span-2 space-y-6">
-           <Card title="Travel History">
-              <div className="relative pl-4 border-l-2 border-gray-100 space-y-8 my-2">
-                {shipment.history.map((event, idx) => (
-                  <div key={idx} className="relative">
-                    <div className={`
-                      absolute -left-[25px] top-0 p-1.5 rounded-full border-2 border-white shadow-sm
-                      ${event.active ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-400'}
-                    `}>
-                      <event.icon size={14} />
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Travel History */}
+        <div className="lg:col-span-2">
+           <Card title="Travel History" className="h-full">
+              <div className="p-0"> {/* Removed padding from Card body to control it here if needed, but standard Card has p-6 */}
+                {/* Note: Card component has p-6 by default, so we use negative margins or just standard flow */}
+                <div className="relative border-l-2 border-gray-100 ml-3 sm:ml-4 space-y-8 pb-2 my-2">
+                    {shipment.history.map((event, idx) => (
+                    <div key={idx} className="relative pl-6 sm:pl-8 group">
+                        <div className={`
+                        absolute -left-[9px] top-1.5 w-4 h-4 rounded-full border-2 border-white shadow-sm transition-colors
+                        ${event.active ? 'bg-blue-600 ring-4 ring-blue-50' : 'bg-gray-200 group-hover:bg-gray-300'}
+                        `}></div>
+                        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-1 sm:gap-4">
+                            <div>
+                                <p className={`font-semibold text-base ${event.active ? 'text-gray-900' : 'text-gray-700'}`}>
+                                    {event.status}
+                                </p>
+                                <p className="text-sm text-gray-500 mt-0.5">{event.location}</p>
+                            </div>
+                            <div className="flex items-center text-xs sm:text-sm text-gray-400 whitespace-nowrap bg-gray-50 px-2 py-1 rounded-md sm:bg-transparent sm:p-0 w-fit mt-1 sm:mt-0">
+                                <Clock size={14} className="mr-1.5" />
+                                {event.date}
+                            </div>
+                        </div>
                     </div>
-                    <div>
-                       <p className={`font-bold ${event.active ? 'text-blue-700' : 'text-gray-900'}`}>
-                         {event.status}
-                       </p>
-                       <p className="text-sm text-gray-600">{event.location}</p>
-                       <p className="text-xs text-gray-400 mt-1">{event.date}</p>
-                    </div>
-                  </div>
-                ))}
+                    ))}
+                </div>
               </div>
            </Card>
         </div>
 
-        {/* Right: Shipment Facts */}
+        {/* Shipment Facts & Map */}
         <div className="space-y-6">
-          <Card title="Shipment Facts">
-             <div className="space-y-4">
-               <div className="flex justify-between border-b border-gray-50 pb-2">
-                 <span className="text-sm text-gray-500">Weight</span>
-                 <span className="text-sm font-medium">{shipment.weight}</span>
-               </div>
-               <div className="flex justify-between border-b border-gray-50 pb-2">
-                 <span className="text-sm text-gray-500">Dimensions</span>
-                 <span className="text-sm font-medium">{shipment.dimensions}</span>
-               </div>
-               <div className="flex justify-between border-b border-gray-50 pb-2">
-                 <span className="text-sm text-gray-500">Service</span>
-                 <span className="text-sm font-medium">{shipment.service}</span>
-               </div>
+          <Card title="Shipment Details">
+             <div className="space-y-0 divide-y divide-gray-50">
+                <FactRow label="Weight" value={shipment.weight} />
+                <FactRow label="Dimensions" value={shipment.dimensions} />
+                <FactRow label="Service Type" value={shipment.service} />
+                <FactRow label="Total Pieces" value="1" />
              </div>
           </Card>
 
-          <Card>
-            <div className="h-48 bg-gray-100 rounded-lg flex items-center justify-center text-gray-400">
-               <div className="text-center">
-                 <MapPin size={32} className="mx-auto mb-2 opacity-50" />
-                 <span className="text-xs">Live Map Visualization</span>
+          <Card className="overflow-hidden border-0 shadow-md">
+            <div className="h-48 bg-slate-100 flex items-center justify-center relative group overflow-hidden">
+               {/* Static Map Placeholder Pattern */}
+               <div className="absolute inset-0 bg-slate-200 opacity-50" style={{
+                   backgroundImage: 'radial-gradient(#cbd5e1 1px, transparent 1px)',
+                   backgroundSize: '20px 20px'
+               }}></div>
+               
+               <div className="relative z-10 text-center p-4 bg-white/90 backdrop-blur-sm rounded-xl shadow-sm border border-white/50 transition-transform group-hover:scale-105">
+                 <MapPin size={24} className="mx-auto mb-1 text-blue-600" />
+                 <span className="text-xs font-semibold text-gray-700">Live Map Tracking</span>
                </div>
             </div>
-            <div className="mt-4 space-y-2">
-               <div className="flex items-center gap-3">
-                 <div className="w-8 flex flex-col items-center">
-                   <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                   <div className="w-0.5 h-full bg-gray-200 min-h-[20px]"></div>
-                 </div>
-                 <div>
-                   <p className="text-xs text-gray-400">ORIGIN</p>
-                   <p className="text-sm font-bold">{shipment.origin.city}, {shipment.origin.state}</p>
-                 </div>
-               </div>
-               <div className="flex items-center gap-3">
-                 <div className="w-8 flex flex-col items-center">
-                   <div className="w-2 h-2 bg-red-500 rounded-full"></div>
-                 </div>
-                 <div>
-                   <p className="text-xs text-gray-400">DESTINATION</p>
-                   <p className="text-sm font-bold">{shipment.destination.city}, {shipment.destination.state}</p>
-                 </div>
+            <div className="p-6 bg-white border-t border-gray-100">
+               <div className="space-y-0">
+                  <LocationRow 
+                    label="ORIGIN" 
+                    location={`${shipment.origin.city}, ${shipment.origin.state}`} 
+                    zip={shipment.origin.zip}
+                    color="green"
+                  />
+                  <div className="pl-3.5 py-1">
+                      <div className="border-l-2 border-dashed border-gray-200 h-8"></div>
+                  </div>
+                  <LocationRow 
+                    label="DESTINATION" 
+                    location={`${shipment.destination.city}, ${shipment.destination.state}`} 
+                    zip={shipment.destination.zip}
+                    color="red"
+                  />
                </div>
             </div>
           </Card>
@@ -176,3 +231,24 @@ export const TrackingDetails: React.FC = () => {
     </div>
   );
 };
+
+// Helper Components
+const FactRow = ({ label, value }: { label: string, value: string }) => (
+    <div className="flex justify-between items-center py-3 first:pt-0 last:pb-0">
+        <span className="text-sm text-gray-500">{label}</span>
+        <span className="text-sm font-medium text-gray-900">{value}</span>
+    </div>
+);
+
+const LocationRow = ({ label, location, zip, color }: { label: string, location: string, zip: string, color: 'green' | 'red' }) => (
+    <div className="flex items-start gap-3">
+        <div className="mt-1 shrink-0">
+            <div className={`w-3.5 h-3.5 rounded-full border-[3px] border-white shadow-sm ring-1 ring-gray-100 ${color === 'green' ? 'bg-emerald-500' : 'bg-rose-500'}`}></div>
+        </div>
+        <div>
+            <p className="text-[10px] uppercase tracking-wider font-bold text-gray-400 mb-0.5 leading-none">{label}</p>
+            <p className="text-sm font-bold text-gray-900 leading-tight">{location}</p>
+            <p className="text-xs text-gray-500 mt-0.5">{zip}</p>
+        </div>
+    </div>
+);

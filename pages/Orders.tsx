@@ -3,7 +3,7 @@ import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { OrderStatus } from '../types';
-import { Plus, Truck, X, ArrowLeft } from 'lucide-react';
+import { Plus, Truck, X, ArrowLeft, MoreHorizontal } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { PaymentForm } from '../components/PaymentForm';
 
@@ -98,7 +98,7 @@ export const Orders: React.FC = () => {
       {/* Bulk Ship Modal */}
       {showBulkShipModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden">
+          <div className="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden m-4">
              <div className="p-4 border-b flex justify-between items-center bg-gray-50">
                <h3 className="font-bold text-gray-900 flex items-center gap-2">
                  <Truck size={18} className="text-blue-600"/> 
@@ -185,30 +185,31 @@ export const Orders: React.FC = () => {
         </div>
       )}
 
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
         <div>
            <h2 className="text-2xl font-bold text-gray-900">Orders</h2>
            <p className="text-sm text-gray-500">Manage customer orders before they are shipped.</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 w-full sm:w-auto">
            {selectedOrders.size > 0 && (
-             <Button onClick={openBulkModal}>
-               <Truck size={16} className="mr-2" /> Ship Selected ({selectedOrders.size})
+             <Button onClick={openBulkModal} className="flex-1 sm:flex-none">
+               <Truck size={16} className="mr-2" /> Ship ({selectedOrders.size})
              </Button>
            )}
-           <Button onClick={() => navigate('/orders/new')}>
+           <Button onClick={() => navigate('/orders/new')} className="flex-1 sm:flex-none">
              <Plus size={16} className="mr-2" /> Create Order
            </Button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-         <Card className="md:col-span-2">
+      {/* Changed Breakpoint to XL to prevent squished table on Tablet */}
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+         <Card className="xl:col-span-2 overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
+              <table className="w-full text-left text-sm min-w-[600px] xl:min-w-0">
                 <thead>
-                  <tr className="border-b border-gray-100 text-gray-500">
-                    <th className="p-4 w-10">
+                  <tr className="border-b border-gray-100 text-gray-500 bg-gray-50/50">
+                    <th className="p-3 w-10">
                        <input 
                          type="checkbox"
                          onChange={(e) => {
@@ -219,17 +220,17 @@ export const Orders: React.FC = () => {
                          className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                        />
                     </th>
-                    <th className="p-4">Order ID</th>
-                    <th className="p-4">Customer</th>
-                    <th className="p-4">Value</th>
-                    <th className="p-4">Status</th>
-                    <th className="p-4 text-right">Action</th>
+                    <th className="p-3 font-medium">Order ID</th>
+                    <th className="p-3 font-medium">Customer</th>
+                    <th className="p-3 font-medium">Value</th>
+                    <th className="p-3 font-medium">Status</th>
+                    <th className="p-3 text-right font-medium">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-50">
                   {orders.map(o => (
-                    <tr key={o.id} className={`hover:bg-gray-50 ${selectedOrders.has(o.id) ? 'bg-blue-50/30' : ''}`}>
-                      <td className="p-4">
+                    <tr key={o.id} className={`hover:bg-gray-50 transition-colors ${selectedOrders.has(o.id) ? 'bg-blue-50/30' : ''}`}>
+                      <td className="p-3">
                         <input 
                           type="checkbox"
                           checked={selectedOrders.has(o.id)}
@@ -237,10 +238,10 @@ export const Orders: React.FC = () => {
                           className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                         />
                       </td>
-                      <td className="p-4 font-medium">{o.id}</td>
-                      <td className="p-4">{o.customer}</td>
-                      <td className="p-4">${o.value.toFixed(2)}</td>
-                      <td className="p-4">
+                      <td className="p-3 font-medium whitespace-nowrap">{o.id}</td>
+                      <td className="p-3 text-gray-700">{o.customer}</td>
+                      <td className="p-3 whitespace-nowrap">${o.value.toFixed(2)}</td>
+                      <td className="p-3">
                         <Badge variant={
                           o.status === OrderStatus.NEW ? 'warning' :
                           o.status === OrderStatus.READY_TO_SHIP ? 'success' : 'neutral'
@@ -248,7 +249,7 @@ export const Orders: React.FC = () => {
                           {o.status}
                         </Badge>
                       </td>
-                      <td className="p-4 text-right">
+                      <td className="p-3 text-right whitespace-nowrap">
                          {o.status === OrderStatus.READY_TO_SHIP ? (
                            <Button size="sm" onClick={() => handleShipOrder(o)}>Ship Now</Button>
                          ) : (
@@ -273,10 +274,26 @@ export const Orders: React.FC = () => {
                  <span className="text-gray-600">Pending Payment</span>
                  <span className="font-bold text-lg">2</span>
                </div>
-               <div className="w-full bg-gray-100 rounded-full h-2">
-                 <div className="bg-blue-600 h-2 rounded-full" style={{ width: '70%' }}></div>
+               <div className="space-y-1">
+                 <div className="w-full bg-gray-100 rounded-full h-2">
+                    <div className="bg-blue-600 h-2 rounded-full" style={{ width: '70%' }}></div>
+                 </div>
+                 <p className="text-xs text-gray-400 text-center">70% fulfillment rate today</p>
                </div>
-               <p className="text-xs text-gray-400 text-center">70% fulfillment rate today</p>
+             </div>
+           </Card>
+
+           <Card title="Recent Activity" className="hidden xl:block">
+             <div className="space-y-3">
+                {[1,2,3].map(i => (
+                    <div key={i} className="flex gap-3 items-start text-sm">
+                        <div className="w-2 h-2 rounded-full bg-gray-300 mt-1.5 shrink-0" />
+                        <div>
+                            <p className="text-gray-700">Order #ORD-00{i} was shipped via UPS Ground.</p>
+                            <p className="text-xs text-gray-400">2 hours ago</p>
+                        </div>
+                    </div>
+                ))}
              </div>
            </Card>
          </div>
