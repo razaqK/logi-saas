@@ -1,6 +1,7 @@
 
 import React from 'react';
 import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { SessionProvider } from 'next-auth/react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { Layout } from './components/Layout';
 import { Auth } from './pages/Auth';
@@ -98,9 +99,11 @@ const AppContent: React.FC = () => {
 const App: React.FC = () => {
   return (
     <HashRouter>
-      <AuthProvider>
-        <AppContent />
-      </AuthProvider>
+      <SessionProvider>
+        <AuthProvider>
+          <AppContent />
+        </AuthProvider>
+      </SessionProvider>
     </HashRouter>
   );
 };

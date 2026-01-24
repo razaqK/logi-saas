@@ -1,27 +1,31 @@
 'use client';
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useRouter } from 'next/navigation';
 import { Package, CheckCircle2, Phone, ArrowLeft, Mail, Lock } from 'lucide-react';
 import { Input } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
-import { UserRole } from '../../types';
-import { useAuth } from '../../context/AuthContext';
+import { signIn } from 'next-auth/react';
 
 type AuthView = 'login' | 'register' | 'forgot_password';
 
 export default function AuthPage() {
-  const { login } = useAuth();
-  const navigate = useNavigate();
+  const router = useRouter();
   const [view, setView] = useState<AuthView>('login');
-  const [role, setRole] = useState<UserRole>(UserRole.INDIVIDUAL);
   const [isLoading, setIsLoading] = useState(false);
   const [resetSent, setResetSent] = useState(false);
+  
+  // Form States
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
+    setError('');
 
     if (view === 'forgot_password') {
+      // Call API for reset password if needed
       setTimeout(() => {
         setResetSent(true);
         setIsLoading(false);
@@ -29,12 +33,25 @@ export default function AuthPage() {
       return;
     }
 
-    // Simulate Login
-    setTimeout(() => {
-      login(role);
-      navigate('/');
-      setIsLoading(false);
-    }, 1000);
+    if (view === 'login') {
+      const res = await signIn('credentials', {
+        redirect: false,
+        email,
+        password,
+      });
+
+      if (res?.error) {
+        setError('Invalid credentials');
+        setIsLoading(false);
+      } else {
+        router.push('/');
+      }
+    } else {
+        // Register Logic would go here (Call API to register user)
+        // For now, simulate or redirect to login
+        setIsLoading(false);
+        alert("Registration endpoint not fully implemented in this demo. Please use Login.");
+    }
   };
 
   const renderHeader = () => {
@@ -102,48 +119,43 @@ export default function AuthPage() {
             </div>
           ) : (
             <form className="space-y-6" onSubmit={handleSubmit}>
+              {error && (
+                <div className="bg-red-50 border border-red-200 text-red-600 text-sm p-3 rounded">
+                  {error}
+                </div>
+              )}
+              
               {view === 'register' && (
                 <>
                   <div className="grid grid-cols-2 gap-4">
                     <Input label="First Name" placeholder="John" required />
                     <Input label="Last Name" placeholder="Doe" required />
                   </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Account Type</label>
-                    <div className="grid grid-cols-2 gap-3">
-                      <button
-                        type="button"
-                        onClick={() => setRole(UserRole.INDIVIDUAL)}
-                        className={`flex flex-col items-center justify-center p-3 border rounded-lg transition-all ${
-                          role === UserRole.INDIVIDUAL 
-                            ? 'border-blue-500 bg-blue-50 text-blue-700 ring-1 ring-blue-500' 
-                            : 'border-gray-200 hover:bg-gray-50'
-                        }`}
-                      >
-                        <span className="font-medium text-sm">Individual</span>
-                        <span className="text-xs text-gray-500 mt-1">Personal shipping</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setRole(UserRole.BUSINESS)}
-                        className={`flex flex-col items-center justify-center p-3 border rounded-lg transition-all ${
-                          role === UserRole.BUSINESS 
-                            ? 'border-blue-500 bg-blue-50 text-blue-700 ring-1 ring-blue-500' 
-                            : 'border-gray-200 hover:bg-gray-50'
-                        }`}
-                      >
-                        <span className="font-medium text-sm">Business</span>
-                        <span className="text-xs text-gray-500 mt-1">Commercial tools</span>
-                      </button>
-                    </div>
-                  </div>
                   <Input label="Phone Number" type="tel" icon={<Phone size={16} />} placeholder="+1 (555) 000-0000" required />
                 </>
               )}
-              <Input label="Email address" type="email" autoComplete="email" icon={view === 'forgot_password' ? <Mail size={16} /> : undefined} required placeholder="you@example.com" />
+              
+              <Input 
+                label="Email address" 
+                type="email" 
+                autoComplete="email" 
+                icon={view === 'forgot_password' ? <Mail size={16} /> : undefined}
+                required 
+                placeholder="you@example.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+
               {view !== 'forgot_password' && (
                 <div>
-                   <Input label="Password" type="password" autoComplete={view === 'login' ? "current-password" : "new-password"} required />
+                   <Input 
+                    label="Password" 
+                    type="password" 
+                    autoComplete={view === 'login' ? "current-password" : "new-password"}
+                    required 
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                  />
                   {view === 'login' && (
                     <div className="flex items-center justify-end mt-1">
                       <button type="button" onClick={() => setView('forgot_password')} className="text-sm font-medium text-blue-600 hover:text-blue-500">

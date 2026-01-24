@@ -1,10 +1,7 @@
+'use client';
 import React from 'react';
 import { AuthProvider } from '../context/AuthContext';
-
-export const metadata = {
-  title: 'LogiSaaS',
-  description: 'Modern Logistics Platform',
-};
+import { SessionProvider } from "next-auth/react";
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -15,9 +12,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <style dangerouslySetInnerHTML={{__html: `body { font-family: 'Inter', sans-serif; }`}} />
       </head>
       <body className="bg-gray-50 text-gray-900">
-        <AuthProvider>
-          {children}
-        </AuthProvider>
+        <SessionProvider>
+          <AuthProvider>
+            {children}
+          </AuthProvider>
+        </SessionProvider>
       </body>
     </html>
   );

@@ -1,11 +1,12 @@
 'use client';
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useEffect, useState } from 'react';
 import { User, UserRole } from '../types';
+import { signIn, signOut, useSession } from 'next-auth/react';
 import { useNavigate } from 'react-router-dom';
 
 interface AuthContextType {
   user: User | null;
-  login: (role: UserRole) => void;
+  login: (role: UserRole) => void; 
   logout: () => void;
   isLoading: boolean;
 }
@@ -13,35 +14,53 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const sessionResult = useSession();
+  const session = sessionResult?.data;
+  const status = sessionResult?.status;
+  
   const [user, setUser] = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
   const navigate = useNavigate();
 
   useEffect(() => {
-    // In a real app, check session/cookie here
-    setIsLoading(false);
-  }, []);
+    if (session?.user) {
+      // Map NextAuth session user to App User type
+      const sessionUser = session.user as any;
+      
+      const mappedUser: User = {
+        id: sessionUser.id,
+        firstName: sessionUser.name?.split(' ')[0] || '',
+        lastName: sessionUser.name?.split(' ')[1] || '',
+        email: sessionUser.email || '',
+        // Map API roles to App Enums. Default to INDIVIDUAL if not found.
+        role: (sessionUser.role || '').toUpperCase() === 'BUSINESS' ? UserRole.BUSINESS : UserRole.INDIVIDUAL,
+        companyName: session.accountInfo?.name,
+        isVerified: session.isVerified
+      };
+      
+      setUser(mappedUser);
+    } else {
+      setUser(null);
+    }
+  }, [session]);
 
-  const login = (role: UserRole) => {
-    const newUser = {
-      id: '123',
-      firstName: 'Alex',
-      lastName: 'Morgan',
-      email: 'alex@example.com',
-      role: role,
-      companyName: role === UserRole.BUSINESS ? 'Morgan Logistics' : undefined,
-      isVerified: role === UserRole.BUSINESS
-    };
-    setUser(newUser);
+  const login = async (role: UserRole) => {
+    await signIn("credentials", { 
+        redirect: false,
+    });
   };
 
-  const logout = () => {
-    setUser(null);
+  const logout = async () => {
+    await signOut({ redirect: false });
     navigate('/auth');
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, logout, isLoading }}>
+    <AuthContext.Provider value={{ 
+      user, 
+      login, 
+      logout, 
+      isLoading: status === 'loading' || status === undefined 
+    }}>
       {children}
     </AuthContext.Provider>
   );
