@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
+
+import React from 'react';
 import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import { Layout } from './components/Layout';
 import { Auth } from './pages/Auth';
 import { Dashboard } from './pages/Dashboard';
@@ -12,101 +14,93 @@ import { Inventory } from './pages/Inventory';
 import { Analytics } from './pages/Analytics';
 import { Settings } from './pages/Settings';
 import { TrackingDetails } from './pages/TrackingDetails';
-import { User, UserRole } from './types';
+import { UserRole } from './types';
 
 // Protected Route Component
 interface ProtectedRouteProps {
+  // Fix: Marking children as optional resolves TypeScript errors when the compiler fails to infer children from JSX structure.
   children?: React.ReactNode;
-  user: User | null;
   businessOnly?: boolean;
 }
 
-const ProtectedRoute = ({ 
-  children, 
-  user, 
-  businessOnly = false 
-}: ProtectedRouteProps) => {
+const ProtectedRoute = ({ children, businessOnly = false }: ProtectedRouteProps) => {
+  const { user, isLoading } = useAuth();
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+      </div>
+    );
+  }
+
   if (!user) {
     return <Navigate to="/auth" replace />;
   }
+
   if (businessOnly && user.role !== UserRole.BUSINESS) {
     return <Navigate to="/" replace />;
   }
+
   return <>{children}</>;
 };
 
-const App: React.FC = () => {
-  const [user, setUser] = useState<User | null>(null);
-
-  const handleLogin = (role: UserRole) => {
-    setUser({
-      id: '123',
-      firstName: 'Alex',
-      lastName: 'Morgan',
-      email: 'alex@example.com',
-      role: role,
-      companyName: role === UserRole.BUSINESS ? 'Morgan Logistics' : undefined,
-      isVerified: role === UserRole.BUSINESS
-    });
-  };
-
-  const handleLogout = () => {
-    setUser(null);
-  };
-
-  const handleUpgrade = () => {
-    if (user) {
-      setUser({ ...user, role: UserRole.BUSINESS, companyName: 'My New Company' });
-    }
-  };
+const AppContent: React.FC = () => {
+  const { user, logout } = useAuth();
 
   return (
-    <HashRouter>
-      <Routes>
-        <Route path="/auth" element={!user ? <Auth onLogin={handleLogin} /> : <Navigate to="/" />} />
-        
-        <Route path="/*" element={
-          <ProtectedRoute user={user}>
-            <Layout user={user!} onLogout={handleLogout}>
-              <Routes>
-                <Route path="/" element={<Dashboard user={user!} />} />
-                <Route path="/shipments" element={<Shipments />} />
-                <Route path="/tracking/:id" element={<TrackingDetails />} />
-                <Route path="/compare-rates" element={<CompareRates />} />
-                
-                {/* Booking Routes */}
-                <Route path="/book/standard" element={<Booking type="standard" />} />
-                <Route path="/book/quick" element={<Booking type="quick" />} />
-                
-                {/* Business Only Routes */}
-                <Route path="/orders" element={
-                  <ProtectedRoute user={user} businessOnly>
-                    <Orders />
-                  </ProtectedRoute>
-                } />
-                <Route path="/orders/new" element={
-                  <ProtectedRoute user={user} businessOnly>
-                    <CreateOrder />
-                  </ProtectedRoute>
-                } />
-                <Route path="/inventory" element={
-                  <ProtectedRoute user={user} businessOnly>
-                    <Inventory />
-                  </ProtectedRoute>
-                } />
-                <Route path="/analytics" element={
-                  <ProtectedRoute user={user} businessOnly>
-                    <Analytics />
-                  </ProtectedRoute>
-                } />
+    <Routes>
+      <Route path="/auth" element={!user ? <Auth /> : <Navigate to="/" />} />
+      
+      <Route path="/*" element={
+        <ProtectedRoute>
+          <Layout user={user!} onLogout={logout}>
+            <Routes>
+              <Route path="/" element={<Dashboard user={user!} />} />
+              <Route path="/shipments" element={<Shipments />} />
+              <Route path="/tracking/:id" element={<TrackingDetails />} />
+              <Route path="/compare-rates" element={<CompareRates />} />
+              
+              <Route path="/book/standard" element={<Booking type="standard" />} />
+              <Route path="/book/quick" element={<Booking type="quick" />} />
+              
+              <Route path="/orders" element={
+                <ProtectedRoute businessOnly>
+                  <Orders />
+                </ProtectedRoute>
+              } />
+              <Route path="/orders/new" element={
+                <ProtectedRoute businessOnly>
+                  <CreateOrder />
+                </ProtectedRoute>
+              } />
+              <Route path="/inventory" element={
+                <ProtectedRoute businessOnly>
+                  <Inventory />
+                </ProtectedRoute>
+              } />
+              <Route path="/analytics" element={
+                <ProtectedRoute businessOnly>
+                  <Analytics />
+                </ProtectedRoute>
+              } />
 
-                {/* Settings */}
-                <Route path="/settings" element={<Settings user={user!} onUpgrade={handleUpgrade} />} />
-              </Routes>
-            </Layout>
-          </ProtectedRoute>
-        } />
-      </Routes>
+              <Route path="/settings" element={<Settings user={user!} />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Layout>
+        </ProtectedRoute>
+      } />
+    </Routes>
+  );
+};
+
+const App: React.FC = () => {
+  return (
+    <HashRouter>
+      <AuthProvider>
+        <AppContent />
+      </AuthProvider>
     </HashRouter>
   );
 };

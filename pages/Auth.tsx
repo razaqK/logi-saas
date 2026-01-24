@@ -1,17 +1,15 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Package, CheckCircle2, Phone, ArrowLeft, Mail, Lock } from 'lucide-react';
+import { Package, CheckCircle2, Phone, ArrowLeft, Mail } from 'lucide-react';
 import { Input } from '../components/ui/Input';
 import { Button } from '../components/ui/Button';
 import { UserRole } from '../types';
-
-interface AuthProps {
-  onLogin: (role: UserRole) => void;
-}
+import { useAuth } from '../context/AuthContext';
 
 type AuthView = 'login' | 'register' | 'forgot_password';
 
-export const Auth: React.FC<AuthProps> = ({ onLogin }) => {
+export const Auth: React.FC = () => {
+  const { login } = useAuth();
   const [view, setView] = useState<AuthView>('login');
   const [role, setRole] = useState<UserRole>(UserRole.INDIVIDUAL);
   const [isLoading, setIsLoading] = useState(false);
@@ -24,7 +22,6 @@ export const Auth: React.FC<AuthProps> = ({ onLogin }) => {
     setIsLoading(true);
 
     if (view === 'forgot_password') {
-      // Simulate password reset email
       setTimeout(() => {
         setResetSent(true);
         setIsLoading(false);
@@ -32,9 +29,8 @@ export const Auth: React.FC<AuthProps> = ({ onLogin }) => {
       return;
     }
 
-    // Simulate Login/Register API call
     setTimeout(() => {
-      onLogin(role);
+      login(role);
       navigate('/');
       setIsLoading(false);
     }, 1000);
@@ -82,8 +78,6 @@ export const Auth: React.FC<AuthProps> = ({ onLogin }) => {
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
         <div className="bg-white py-8 px-4 shadow sm:rounded-lg sm:px-10">
-          
-          {/* RESET PASSWORD SUCCESS STATE */}
           {view === 'forgot_password' && resetSent ? (
             <div className="text-center">
               <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-green-100 mb-4">
@@ -106,17 +100,13 @@ export const Auth: React.FC<AuthProps> = ({ onLogin }) => {
               </div>
             </div>
           ) : (
-            /* MAIN FORM (LOGIN / REGISTER / FORGOT PASSWORD) */
             <form className="space-y-6" onSubmit={handleSubmit}>
-              
-              {/* REGISTRATION FIELDS */}
               {view === 'register' && (
                 <>
                   <div className="grid grid-cols-2 gap-4">
                     <Input label="First Name" placeholder="John" required />
                     <Input label="Last Name" placeholder="Doe" required />
                   </div>
-                  
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">Account Type</label>
                     <div className="grid grid-cols-2 gap-3">
@@ -130,7 +120,6 @@ export const Auth: React.FC<AuthProps> = ({ onLogin }) => {
                         }`}
                       >
                         <span className="font-medium text-sm">Individual</span>
-                        <span className="text-xs text-gray-500 mt-1">Personal shipping</span>
                       </button>
                       <button
                         type="button"
@@ -142,11 +131,9 @@ export const Auth: React.FC<AuthProps> = ({ onLogin }) => {
                         }`}
                       >
                         <span className="font-medium text-sm">Business</span>
-                        <span className="text-xs text-gray-500 mt-1">Commercial tools</span>
                       </button>
                     </div>
                   </div>
-                  
                   <Input 
                     label="Phone Number" 
                     type="tel" 
@@ -157,7 +144,6 @@ export const Auth: React.FC<AuthProps> = ({ onLogin }) => {
                 </>
               )}
 
-              {/* COMMON FIELDS */}
               <Input 
                 label="Email address" 
                 type="email" 
@@ -207,24 +193,6 @@ export const Auth: React.FC<AuthProps> = ({ onLogin }) => {
                 </div>
               )}
             </form>
-          )}
-
-          {view === 'register' && (
-             <div className="mt-6">
-                <div className="rounded-md bg-green-50 p-4">
-                  <div className="flex">
-                    <div className="flex-shrink-0">
-                      <CheckCircle2 className="h-5 w-5 text-green-400" aria-hidden="true" />
-                    </div>
-                    <div className="ml-3">
-                      <h3 className="text-sm font-medium text-green-800">Email verification required</h3>
-                      <div className="mt-2 text-sm text-green-700">
-                        <p>We'll send a verification link to your email after registration.</p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-             </div>
           )}
         </div>
       </div>
