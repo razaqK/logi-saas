@@ -1,10 +1,11 @@
 'use client';
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Package, CheckCircle2, Phone, ArrowLeft, Mail, Lock } from 'lucide-react';
+import { Package, CheckCircle2, Phone, ArrowLeft, Mail, Lock, Building2, User } from 'lucide-react';
 import { Input } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
 import { signIn } from 'next-auth/react';
+import { registerUser } from '../../services/api/user.service';
 
 type AuthView = 'login' | 'register' | 'forgot_password';
 
@@ -17,6 +18,11 @@ export default function AuthPage() {
   // Form States
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [businessName, setBusinessName] = useState('');
+  const [accountType, setAccountType] = useState<'individual' | 'business'>('individual');
   const [error, setError] = useState('');
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -47,10 +53,37 @@ export default function AuthPage() {
         router.push('/');
       }
     } else {
-        // Register Logic would go here (Call API to register user)
-        // For now, simulate or redirect to login
-        setIsLoading(false);
-        alert("Registration endpoint not fully implemented in this demo. Please use Login.");
+        // Register Logic
+        try {
+          await registerUser({
+            email,
+            password,
+            firstName,
+            lastName,
+            phoneNumber: phone,
+            accountType: accountType,
+            businessName: accountType === 'business' ? businessName : undefined
+          });
+
+          // Auto login after successful registration
+          const res = await signIn('credentials', {
+            redirect: false,
+            email,
+            password,
+          });
+
+          if (res?.error) {
+             setView('login');
+             setError('Registration successful. Please sign in.');
+             setIsLoading(false);
+          } else {
+             router.push('/');
+          }
+        } catch (err: any) {
+           console.error(err);
+           setError(err.response?.data?.message || 'Registration failed. Please try again.');
+           setIsLoading(false);
+        }
     }
   };
 
@@ -128,10 +161,69 @@ export default function AuthPage() {
               {view === 'register' && (
                 <>
                   <div className="grid grid-cols-2 gap-4">
-                    <Input label="First Name" placeholder="John" required />
-                    <Input label="Last Name" placeholder="Doe" required />
+                    <button
+                      type="button"
+                      onClick={() => setAccountType('individual')}
+                      className={`flex flex-col items-center justify-center p-3 border rounded-lg transition-all ${
+                        accountType === 'individual' 
+                          ? 'border-blue-500 bg-blue-50 text-blue-700 ring-1 ring-blue-500' 
+                          : 'border-gray-200 hover:bg-gray-50 text-gray-600'
+                      }`}
+                    >
+                      <User size={20} className="mb-2" />
+                      <span className="font-medium text-sm">Individual</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setAccountType('business')}
+                      className={`flex flex-col items-center justify-center p-3 border rounded-lg transition-all ${
+                        accountType === 'business' 
+                          ? 'border-blue-500 bg-blue-50 text-blue-700 ring-1 ring-blue-500' 
+                          : 'border-gray-200 hover:bg-gray-50 text-gray-600'
+                      }`}
+                    >
+                      <Building2 size={20} className="mb-2" />
+                      <span className="font-medium text-sm">Business</span>
+                    </button>
                   </div>
-                  <Input label="Phone Number" type="tel" icon={<Phone size={16} />} placeholder="+1 (555) 000-0000" required />
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <Input 
+                      label="First Name" 
+                      placeholder="John" 
+                      required 
+                      value={firstName}
+                      onChange={(e) => setFirstName(e.target.value)}
+                    />
+                    <Input 
+                      label="Last Name" 
+                      placeholder="Doe" 
+                      required 
+                      value={lastName}
+                      onChange={(e) => setLastName(e.target.value)}
+                    />
+                  </div>
+                  
+                  {accountType === 'business' && (
+                    <Input 
+                      label="Business Name" 
+                      placeholder="Acme Logistics Inc." 
+                      required 
+                      value={businessName}
+                      onChange={(e) => setBusinessName(e.target.value)}
+                      icon={<Building2 size={16} />}
+                    />
+                  )}
+
+                  <Input 
+                    label="Phone Number" 
+                    type="tel" 
+                    icon={<Phone size={16} />} 
+                    placeholder="+1 (555) 000-0000" 
+                    required 
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                  />
                 </>
               )}
               

@@ -11,8 +11,22 @@ export interface LoginUserRequestDto {
   password?: string;
 }
 
+export interface RegisterUserRequestDto {
+  email: string;
+  firstName: string;
+  lastName: string;
+  password: string;
+  phoneNumber: string;
+  businessName?: string;
+  accountType: string;
+}
+
 export const loginUser = async (data: LoginUserRequestDto) => {
   return apiClient.post('/users/login', data);
+};
+
+export const registerUser = async (data: RegisterUserRequestDto) => {
+  return apiClient.post('/users', data);
 };
 
 export const refreshUserToken = async (token: string, refreshToken: string) => {
